@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <WasmBuildNative>false</WasmBuildNative>
+    <WasmEnableThreads>false</WasmEnableThreads>
+    <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+    <!-- 사용자 코드가 어떤 기본 라이브러리든 부를 수 있으므로 트리밍하지 않는다. -->
+    <PublishTrimmed>false</PublishTrimmed>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <CompressionEnabled>false</CompressionEnabled>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.Versioning.SupportedOSPlatformAttribute">
+      <_Parameter1>browser</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+  <Target Name="CheckPagesRuntime" BeforeTargets="CoreCompile">
+    <Error Condition="'$(WasmEnableThreads)' == 'true'" Text="GitHub Pages에서는 공유 메모리에 의존하지 않습니다." />
+    <Error Condition="'@(ReferencePath->WithMetadataValue('Filename', 'Microsoft.AspNetCore.Components.WebAssembly'))' != ''" Text="Blazor 없이 JSExport를 사용하세요." />
+  </Target>
+</Project>
