@@ -312,6 +312,12 @@ export class LineScene {
     }
   }
 
+  /** 마지막 프레임의 렌더링 상태. */
+  info() {
+    const { calls, triangles } = this.renderer.info.render;
+    return { calls, triangles, ratio: this.#ratio, shadow: this.sun.castShadow };
+  }
+
   /** 레인 이름표를 붙일 화면 좌표. */
   labelAt(lane) {
     this.#station(lane, 0.24, 2.35).project(this.camera);

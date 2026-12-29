@@ -200,7 +200,20 @@ function refresh() {
     textContent: `${Math.floor(miss.time)}초 · ${miss.kind} · 레인 ${miss.target} 대신 ${miss.lane} · ${miss.reason}`
   })));
   drawChart($('chart'), stats.history);
+
+  if (showRenderStats) {
+    const { calls, triangles, ratio, shadow } = view.info();
+    $('r-calls').textContent = `${calls}회`;
+    $('r-triangles').textContent = `${triangles.toLocaleString('ko-KR')}개`;
+    $('r-ratio').textContent = `${ratio.toFixed(2)}×`;
+    $('r-shadow').textContent = shadow ? '켜짐' : '꺼짐';
+  }
 }
+
+let showRenderStats = false;
+new IntersectionObserver(([entry]) => {
+  showRenderStats = entry.isIntersecting;
+}).observe(document.querySelector('#notes .live'));
 
 function showArm() {
   const { armMass, swing, deflection, window: slack } = JSON.parse(bridge.Layout(json()));

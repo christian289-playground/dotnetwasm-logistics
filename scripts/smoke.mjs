@@ -28,6 +28,22 @@ await verify(async page => {
   for (const [i, expected] of [/^699×521×510 mm · 갈색$/, /^510×510×521 mm · 갈색$/, /^345×264×166 mm · 갈색$/, /파랑$/, /초록$/, /빨강$/].entries()) {
     assert.match(kinds[i], expected);
   }
+  // 노트로 이동했을 때 초기 빈 장면의 수치가 남지 않아야 한다.
+  await page.getByRole('link', { name: '개발 노트' }).click();
+  await page.waitForFunction(() => {
+    const heading = document.querySelector('#notes-title').getBoundingClientRect();
+    const canvas = document.querySelector('#view');
+    const ratio = parseFloat(document.querySelector('#r-ratio').textContent);
+    return heading.top >= 0 && heading.bottom <= innerHeight
+      && Math.abs(ratio - canvas.width / canvas.clientWidth) < 0.01
+      && ['#r-calls', '#r-triangles'].every(id => parseInt(document.querySelector(id).textContent, 10) > 0);
+  });
+  await page.getByRole('link', { name: '시뮬레이터로 돌아가기' }).click();
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector('#view').getBoundingClientRect();
+    return canvas.top >= 0 && canvas.top < innerHeight;
+  });
+  console.log('✓ 개발 노트 이동과 3D 렌더링 지표');
   await page.click('[data-rate="8"]');
   await finish(12);
   assert.ok(parseFloat(await page.textContent('#m-rate')) < 5, '기본 조건의 오분류가 많음');

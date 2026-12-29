@@ -16,7 +16,10 @@
   <header id="topbar">
     <div class="bar-content">
       <a class="brand" href="https://christian289-playground.github.io/dotnetwasm-toy/" aria-label="WASM Lab 홈"><img src="./icon.svg" width="32" height="32" alt="">WASM Lab</a>
-      <a class="source" href="https://github.com/christian289-playground/dotnetwasm-logistics" target="_blank" rel="noopener">GitHub ↗</a>
+      <nav>
+        <a class="source" href="#notes">개발 노트</a>
+        <a class="source" href="https://github.com/christian289-playground/dotnetwasm-logistics" target="_blank" rel="noopener">GitHub ↗</a>
+      </nav>
     </div>
   </header>
   <main>
@@ -118,6 +121,81 @@
         <li>레인이 가득 차면 본선이 멈추고 투입 대기가 늘어납니다. 바닥 색이 빨갈수록 막힌 레인입니다.</li>
         <li>마찰, 충돌, 넘어짐은 계산하지 않는 단순화된 모형이므로 실제 설비의 설계나 안전 판단에 쓸 수 없습니다.</li>
       </ul></details>
+
+    <section id="notes" class="notes panel" aria-labelledby="notes-title">
+      <h2 id="notes-title">개발 노트</h2>
+      <p class="lead">3D 화면은 <b>Three.js</b>의 <code>WebGLRenderer</code>가 <b>WebGL 2</b>로 그립니다. Sculta가 컨베이어와 분기 팔의 모양을 만들고, C#이 물품의 위치와 팔의 각도를 계산합니다.</p>
+      <h3>지금 그리는 장면</h3>
+      <p>아래 수치는 약 0.2초마다 갱신합니다. 그리기 호출과 삼각형 수는 한 프레임 기준이며, 그림자가 켜져 있으면 그림자 지도를 그리는 작업도 포함합니다. 픽셀 비율이 0.5라면 캔버스의 가로와 세로를 화면에 표시되는 크기의 절반으로 그립니다.</p>
+      <dl class="facts live" aria-label="지금 3D 화면의 렌더링 상태">
+        <div><dt>그리기 호출</dt><dd id="r-calls">–</dd></div>
+        <div><dt>삼각형</dt><dd id="r-triangles">–</dd></div>
+        <div><dt>픽셀 비율</dt><dd id="r-ratio">–</dd></div>
+        <div><dt>그림자</dt><dd id="r-shadow">–</dd></div>
+      </dl>
+
+      <h3>기술별 역할과 소스 코드</h3>
+      <table>
+        <thead><tr><th>기술</th><th>맡은 일</th><th>코드</th></tr></thead>
+        <tbody>
+          <tr><th>.NET 11 WebAssembly</th><td>투입부터 분기, 대기, 적재까지의 흐름을 계산합니다. 자바스크립트는 Blazor 없이 <code>JSExport</code>로 공개한 C# 함수를 호출합니다.</td><td><a href="https://github.com/christian289-playground/dotnetwasm-logistics/blob/master/src/Simulation.cs">Simulation.cs</a> · <a href="https://github.com/christian289-playground/dotnetwasm-logistics/blob/master/src/Bridge.cs">Bridge.cs</a></td></tr>
+          <tr><th>Sculta 0.6 WASM</th><td>C#이 치수를 넣어 쓴 코드로 프레임, 롤러, 분기 팔 등 부품 11종의 입체를 만들고 STEP, STL, GLB로 내보냅니다.</td><td><a href="https://github.com/christian289-playground/dotnetwasm-logistics/blob/master/src/Design.cs">Design.cs</a></td></tr>
+          <tr><th>Three.js 0.188</th><td>조명, 재질, 그림자, 카메라와 끌기 조작을 맡습니다.</td><td><a href="https://github.com/christian289-playground/dotnetwasm-logistics/blob/master/web/scene.js">scene.js</a></td></tr>
+          <tr><th>NVIDIA SimReady</th><td>물품 6종과 팔레트의 GLB 모형입니다. meshopt로 압축된 정점을 풀어 물품의 치수와 표면색을 구합니다.</td><td><a href="https://github.com/christian289-playground/dotnetwasm-logistics/blob/master/src/Catalog.cs">Catalog.cs</a> · <a href="./credits.txt">모형 출처</a></td></tr>
+          <tr><th>Roslyn 5.12</th><td>직접 쓴 C#을 별도 Web Worker에서 컴파일하고 실행합니다.</td><td><a href="https://github.com/christian289-playground/dotnetwasm-logistics/blob/master/src/Runner.cs">Runner.cs</a></td></tr>
+        </tbody>
+      </table>
+
+      <h3>한 프레임이 그려지는 순서</h3>
+      <ol>
+        <li>화면이 지난 시간에 배속을 곱해 C#의 <code>Advance</code>를 부릅니다. C#은 최대 1/60초 단위로 나눠 계산합니다.</li>
+        <li>C#의 <code>Frame</code>이 벨트 이동량, 분기 팔 각도, 모든 물품의 위치와 회전을 숫자 배열 하나로 돌려줍니다. 물품마다 따로 부르지 않습니다.</li>
+        <li>Three.js가 배열을 읽어 <code>InstancedMesh</code>의 변환 행렬을 채웁니다. 벨트 판, 롤러, 같은 종류의 물품은 메시마다 한 번의 호출로 묶어 그립니다.</li>
+        <li>조명과 카메라를 적용해 장면을 그립니다. <a href="https://github.com/christian289-playground/dotnetwasm-logistics/blob/master/web/app.js">화면 코드</a>는 레인 끝의 3D 좌표를 화면 좌표로 바꿔 HTML 이름표를 겹칩니다. ‘최근 2분 흐름’은 별도 2D 캔버스에 그립니다.</li>
+      </ol>
+
+      <h3>화면을 만드는 방법</h3>
+      <ul>
+        <li><b>빛:</b> 주 조명과 보조 조명, 하늘빛에 <code>RoomEnvironment</code> 반사를 더하고 ACES 톤 매핑으로 밝기를 정리합니다. 그림자 지도는 2048×2048입니다.</li>
+        <li><b>재질:</b> 설비는 Sculta 코드에 적은 색, 금속성, 거칠기를, 물품은 SimReady 텍스처를 그대로 씁니다.</li>
+        <li><b>시점:</b> 라인 길이나 화면 비율이 바뀌면 설비 전체가 들어오도록 카메라 거리와 중심을 12번 반복해 맞춥니다.</li>
+        <li><b>느린 기기:</b> 프레임이 계속 0.05초를 넘으면 픽셀 비율을 0.5까지 낮추고, 마지막에는 그림자를 끕니다.</li>
+      </ul>
+
+      <h3>분기 조건이 맞는데도 왜 잘못 갈까?</h3>
+      <p>‘운영’에서 벨트 속도를 0.80 m/s로 두고 센서를 첫 분기기 0.10 m 앞까지 옮겨 보세요. 막힘 없이 가는 물품은 <b>0.10 ÷ 0.80 = 0.125초</b> 만에 도착합니다. 제어 신호가 도착하려면 0.15초가 필요하니, 레인 1로 보내라는 신호가 물품보다 늦습니다.</p>
+      <ul>
+        <li><b>측정:</b> 모형의 축별 최댓값과 최솟값 차이로 크기를 구합니다. 각 삼각형의 중심에서 읽은 색은 넓이에 비례해 평균합니다. 실제 분류에는 센서 오차를 더한 값이 들어가며, 폭과 높이는 5 mm 단위로 읽습니다.</li>
+        <li><b>위치 추적:</b> 센서를 멀리 옮기면 시간이 더 생기지만, 위치 오차의 표준편차도 이동 거리의 1%로 커집니다. 1.60 m 앞에서 읽으면 표준편차가 16 mm입니다.</li>
+        <li><b>팔 동작:</b> Sculta가 계산한 부피에 가정한 밀도 1,050 kg/m³를 곱해 질량을 구합니다. 팔이 두꺼워지면 같은 모터 토크로 45°까지 돌리는 데 더 오래 걸리는 대신 덜 휘어 위치 오차를 더 많이 허용합니다.</li>
+      </ul>
+
+      <h3>처리량과 오분류를 읽는 법</h3>
+      <p>오분류는 목적지와 다른 레인에 들어갈 때, 완료는 레인 끝에서 적재를 시작할 때 셉니다. 두 시점이 달라 오분류율의 분모는 완료 수가 아니라 레인에 들어간 물품 수입니다. 실시간 처리량은 최근 최대 60초의 완료 수를 분당으로 환산하고, 가상 10분 시험은 전체 완료 수를 10으로 나눕니다.</p>
+
+      <h3>이렇게 만든 이유</h3>
+      <dl class="decisions">
+        <div><dt>사용자 코드는 왜 Web Worker에서 돌리나</dt><dd>이 앱의 .NET 런타임은 단일 스레드로 동작합니다. 화면과 분리해 두면 무한 반복에 빠져도 중지 버튼을 누를 수 있습니다. 실시간 판단이 5초를 넘으면 작업자를 종료하고, 다시 적용할 때 새로 만듭니다.</dd></div>
+        <div><dt>코드의 답을 기다리는 동안 라인은 어떻게 되나</dt><dd>가상 시간을 멈춰 컴퓨터의 응답 시간을 설비의 신호 지연과 구분합니다. 가상 시험은 작업자 안에서 같은 <code>Simulation</code>을 화면에 그리지 않고 한꺼번에 돌립니다.</dd></div>
+        <div><dt>배포 파일은 왜 큰가</dt><dd>직접 작성한 C# 코드가 참조할 수 있는 기본 라이브러리를 빌드할 때 제거하지 않아 전체 배포본이 압축 전 약 42 MB입니다. 이 중 약 10 MB인 Roslyn은 첫 화면에서 제외하고, C# 제어 탭을 열거나 가상 시험을 시작할 때 작업자에서 불러옵니다.</dd></div>
+        <div><dt>물리 엔진은 왜 없나</dt><dd>대기열과 병목을 보려면 앞뒤 간격을 지키는 1차원 흐름으로 충분하고, 같은 조건을 빠르게 되풀이할 수 있습니다. 대신 마찰, 충돌, 넘어짐은 나타나지 않습니다.</dd></div>
+      </dl>
+
+      <h3>만들면서 겪은 문제</h3>
+      <ul>
+        <li><b>Worker에서 .NET이 시작되지 않음:</b> <code>onmessage</code>를 먼저 할당하면 런타임이 스레드용 Worker로 오인합니다. <code>addEventListener</code>로 바꿔 해결했습니다.</li>
+        <li><b>브라우저에는 참조할 DLL 경로가 없음:</b> 런타임이 메모리에 올린 어셈블리의 메타데이터를 읽어 Roslyn에 넘깁니다.</li>
+        <li><b>압축된 모형의 정점이 정수임:</b> 그대로 좌표 변환을 적용하면 값이 깨지므로 실수로 바꾼 뒤 적용합니다.</li>
+      </ul>
+
+      <h3>빌드와 검증</h3>
+      <p>.NET 게시 결과에 esbuild로 묶은 화면 코드를 더해 GitHub Pages에 정적 파일로 올립니다. 배포 전마다 실제 Chrome에서 분류, 병목, 재설계, C# 컴파일, 무한 반복 중지를 자동으로 검사합니다.</p>
+      <pre tabindex="0" aria-label="실행 명령">npm ci --ignore-scripts
+npm run build
+npm test
+npm start</pre>
+      <a class="back" href="#topbar">시뮬레이터로 돌아가기</a>
+    </section>
   </main>
   <dialog id="blueprint"><div class="report-title"><h2></h2><button autofocus>닫기</button></div><img alt=""></dialog>
   <footer class="credits">
