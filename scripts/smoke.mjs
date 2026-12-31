@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { verify } from './browser.mjs';
+import { compareRenderers } from './renderers.mjs';
 
 await verify(async page => {
   const number = async id => parseFloat(await page.textContent(id));
@@ -28,6 +29,7 @@ await verify(async page => {
   for (const [i, expected] of [/^699×521×510 mm · 갈색$/, /^510×510×521 mm · 갈색$/, /^345×264×166 mm · 갈색$/, /파랑$/, /초록$/, /빨강$/].entries()) {
     assert.match(kinds[i], expected);
   }
+
   // 노트로 이동했을 때 초기 빈 장면의 수치가 남지 않아야 한다.
   await page.getByRole('link', { name: '개발 노트' }).click();
   await page.waitForFunction(() => {
@@ -73,6 +75,12 @@ await verify(async page => {
   assert.match(await page.textContent('#bottleneck'), /본선이 .+ 멈춤/);
   assert.ok(await number('#m-backlog') > 0);
   console.log(`✓ 병목 표시: ${await page.textContent('#bottleneck')}`);
+
+  // 시작 직후에는 자동 화질 조절로 해상도가 바뀐다. 병목 장면을 멈추고 센서 불빛이 가라앉은 뒤 비교한다.
+  await page.click('#play');
+  await page.waitForTimeout(2500);
+  await compareRenderers(page, '.viewport');
+  await page.click('#play');
 
   // 설계를 바꾸면 Sculta 형상과 그 부피에서 나온 팔 성능이 함께 바뀐다.
   await page.click('#defaults');
