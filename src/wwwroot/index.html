@@ -124,9 +124,12 @@
 
     <section id="notes" class="notes panel" aria-labelledby="notes-title">
       <h2 id="notes-title">개발 노트</h2>
-      <p class="lead">3D 화면은 <b>Three.js</b>의 <code>WebGLRenderer</code>가 <b>WebGL 2</b>로 그립니다. Sculta가 컨베이어와 분기 팔의 모양을 만들고, C#이 물품의 위치와 팔의 각도를 계산합니다.</p>
+      <p class="lead">제목 옆에서 3D 화면을 그릴 렌더러를 고를 수 있습니다. 기본값은 <b>Three.js</b>이고, <b>Silk.NET</b>을 고르면 C#이 같은 장면을 그립니다. 둘 다 WebGL 2를 사용합니다.</p>
+      <h3>렌더러를 바꾸면 무엇이 달라지나요?</h3>
+      <p>라인을 일시 정지하고 두 화면을 번갈아 보세요. Sculta로 만든 컨베이어와 분기 팔, C#이 계산한 물품 위치와 대기열은 그대로입니다. 모형을 읽고 시점을 돌리거나 흰 센서 게이트를 끌어 옮기는 일은 두 방식 모두 Three.js가 맡습니다.</p>
+      <p>Silk.NET을 처음 고를 때만 별도 .NET 런타임을 포함해 약 3.5 MB를 더 받습니다. 불러오거나 그리는 중 문제가 생기면 이유를 표시하고 Three.js로 돌아갑니다.</p>
       <h3>지금 그리는 장면</h3>
-      <p>아래 수치는 약 0.2초마다 갱신합니다. 그리기 호출과 삼각형 수는 한 프레임 기준이며, 그림자가 켜져 있으면 그림자 지도를 그리는 작업도 포함합니다. 픽셀 비율이 0.5라면 캔버스의 가로와 세로를 화면에 표시되는 크기의 절반으로 그립니다.</p>
+      <p>선택한 렌더러의 수치를 약 0.2초마다 갱신합니다. 그리기 호출과 삼각형 수는 한 프레임 기준이며, 그림자가 켜져 있으면 그림자 지도를 그리는 작업도 포함합니다. 픽셀 비율이 0.5라면 캔버스의 가로와 세로를 화면에 표시되는 크기의 절반으로 그립니다.</p>
       <dl class="facts live" aria-label="지금 3D 화면의 렌더링 상태">
         <div><dt>그리기 호출</dt><dd id="r-calls">–</dd></div>
         <div><dt>삼각형</dt><dd id="r-triangles">–</dd></div>
@@ -140,7 +143,8 @@
         <tbody>
           <tr><th>.NET 11 WebAssembly</th><td>투입부터 분기, 대기, 적재까지의 흐름을 계산합니다. 자바스크립트는 Blazor 없이 <code>JSExport</code>로 공개한 C# 함수를 호출합니다.</td><td><a href="https://github.com/christian289-playground/dotnetwasm-logistics/blob/master/src/Simulation.cs">Simulation.cs</a> · <a href="https://github.com/christian289-playground/dotnetwasm-logistics/blob/master/src/Bridge.cs">Bridge.cs</a></td></tr>
           <tr><th>Sculta 0.6 WASM</th><td>C#이 치수를 넣어 쓴 코드로 프레임, 롤러, 분기 팔 등 부품 11종의 입체를 만들고 STEP, STL, GLB로 내보냅니다.</td><td><a href="https://github.com/christian289-playground/dotnetwasm-logistics/blob/master/src/Design.cs">Design.cs</a></td></tr>
-          <tr><th>Three.js 0.188</th><td>조명, 재질, 그림자, 카메라와 끌기 조작을 맡습니다.</td><td><a href="https://github.com/christian289-playground/dotnetwasm-logistics/blob/master/web/scene.js">scene.js</a></td></tr>
+          <tr><th>Three.js 0.188</th><td>장면과 카메라를 관리하고 조명과 재질을 표현하는 셰이더 코드를 만듭니다. 기본 모드에서는 WebGLRenderer로 직접 그립니다.</td><td><a href="https://github.com/christian289-playground/dotnetwasm-logistics/blob/master/web/scene.js">scene.js</a></td></tr>
+          <tr><th>Silk.NET.OpenGLES</th><td>Three.js가 완성한 GLSL 셰이더를 그대로 사용합니다. C#이 버퍼와 텍스처를 관리하고, 보이는 물체를 정렬해 그림자 맵을 만든 뒤 유니폼을 설정하고 그리기 명령을 보냅니다.</td><td><a href="https://github.com/christian289-playground/dotnetwasm-logistics/blob/master/silk/Frame.cs">Frame.cs</a> · <a href="https://github.com/christian289-playground/dotnetwasm-logistics/blob/master/silk/bridge.js">bridge.js</a></td></tr>
           <tr><th>NVIDIA SimReady</th><td>물품 6종과 팔레트의 GLB 모형입니다. meshopt로 압축된 정점을 풀어 물품의 치수와 표면색을 구합니다.</td><td><a href="https://github.com/christian289-playground/dotnetwasm-logistics/blob/master/src/Catalog.cs">Catalog.cs</a> · <a href="./credits.txt">모형 출처</a></td></tr>
           <tr><th>Roslyn 5.12</th><td>직접 쓴 C#을 별도 Web Worker에서 컴파일하고 실행합니다.</td><td><a href="https://github.com/christian289-playground/dotnetwasm-logistics/blob/master/src/Runner.cs">Runner.cs</a></td></tr>
         </tbody>
@@ -150,8 +154,8 @@
       <ol>
         <li>화면이 지난 시간에 배속을 곱해 C#의 <code>Advance</code>를 부릅니다. C#은 최대 1/60초 단위로 나눠 계산합니다.</li>
         <li>C#의 <code>Frame</code>이 벨트 이동량, 분기 팔 각도, 모든 물품의 위치와 회전을 숫자 배열 하나로 돌려줍니다. 물품마다 따로 부르지 않습니다.</li>
-        <li>Three.js가 배열을 읽어 <code>InstancedMesh</code>의 변환 행렬을 채웁니다. 벨트 판, 롤러, 같은 종류의 물품은 메시마다 한 번의 호출로 묶어 그립니다.</li>
-        <li>조명과 카메라를 적용해 장면을 그립니다. <a href="https://github.com/christian289-playground/dotnetwasm-logistics/blob/master/web/app.js">화면 코드</a>는 레인 끝의 3D 좌표를 화면 좌표로 바꿔 HTML 이름표를 겹칩니다. ‘최근 2분 흐름’은 별도 2D 캔버스에 그립니다.</li>
+        <li>화면 코드가 배열을 읽어 Three.js의 <code>InstancedMesh</code>에 변환 행렬을 채웁니다. 벨트 판, 롤러, 같은 종류의 물품을 메시별로 묶어 그리기 호출을 줄입니다.</li>
+        <li>Three.js 또는 Silk.NET이 장면을 그립니다. <a href="https://github.com/christian289-playground/dotnetwasm-logistics/blob/master/web/app.js">화면 코드</a>는 레인 끝의 3D 좌표를 화면 좌표로 바꿔 HTML 이름표를 겹칩니다. ‘최근 2분 흐름’은 별도 2D 캔버스에 그립니다.</li>
       </ol>
 
       <h3>화면을 만드는 방법</h3>
@@ -177,7 +181,7 @@
       <dl class="decisions">
         <div><dt>사용자 코드는 왜 Web Worker에서 돌리나</dt><dd>이 앱의 .NET 런타임은 단일 스레드로 동작합니다. 화면과 분리해 두면 무한 반복에 빠져도 중지 버튼을 누를 수 있습니다. 실시간 판단이 5초를 넘으면 작업자를 종료하고, 다시 적용할 때 새로 만듭니다.</dd></div>
         <div><dt>코드의 답을 기다리는 동안 라인은 어떻게 되나</dt><dd>가상 시간을 멈춰 컴퓨터의 응답 시간을 설비의 신호 지연과 구분합니다. 가상 시험은 작업자 안에서 같은 <code>Simulation</code>을 화면에 그리지 않고 한꺼번에 돌립니다.</dd></div>
-        <div><dt>배포 파일은 왜 큰가</dt><dd>직접 작성한 C# 코드가 참조할 수 있는 기본 라이브러리를 빌드할 때 제거하지 않아 전체 배포본이 압축 전 약 42 MB입니다. 이 중 약 10 MB인 Roslyn은 첫 화면에서 제외하고, C# 제어 탭을 열거나 가상 시험을 시작할 때 작업자에서 불러옵니다.</dd></div>
+        <div><dt>배포 파일은 왜 큰가</dt><dd>직접 작성한 C# 코드가 참조할 수 있는 기본 라이브러리를 빌드할 때 제거하지 않아 Silk.NET을 제외한 배포본이 압축 전 약 42 MB입니다. 이 중 약 10 MB인 Roslyn은 첫 화면에서 제외하고, C# 제어 탭을 열거나 가상 시험을 시작할 때 작업자에서 불러옵니다.</dd></div>
         <div><dt>물리 엔진은 왜 없나</dt><dd>대기열과 병목을 보려면 앞뒤 간격을 지키는 1차원 흐름으로 충분하고, 같은 조건을 빠르게 되풀이할 수 있습니다. 대신 마찰, 충돌, 넘어짐은 나타나지 않습니다.</dd></div>
       </dl>
 
@@ -189,8 +193,9 @@
       </ul>
 
       <h3>빌드와 검증</h3>
-      <p>.NET 게시 결과에 esbuild로 묶은 화면 코드를 더해 GitHub Pages에 정적 파일로 올립니다. 배포 전마다 실제 Chrome에서 분류, 병목, 재설계, C# 컴파일, 무한 반복 중지를 자동으로 검사합니다.</p>
-      <pre tabindex="0" aria-label="실행 명령">npm ci --ignore-scripts
+      <p>물류 시뮬레이터와 Silk.NET 렌더러를 따로 빌드한 뒤 esbuild로 묶은 화면 코드와 함께 GitHub Pages에 올립니다. 자동 검사는 Chrome에서 분류와 병목을 확인한 뒤 라인을 일시 정지합니다. 같은 장면을 Three.js, Silk.NET, Three.js 순서로 그려 픽셀을 비교하고, 다시 재생해 설비 재설계와 C# 컴파일, 무한 반복 중지도 검사합니다.</p>
+      <pre tabindex="0" aria-label="실행 명령">dotnet workload install wasm-tools --skip-manifest-update
+npm ci --ignore-scripts
 npm run build
 npm test
 npm start</pre>
