@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { createSwitch } from '../silk/switch.js';
 
 export const LANE_COLORS = ['#ffb454', '#b29aff', '#5ab8ff', '#ff7d8e'];
 const HEADER = 13;
@@ -56,6 +57,8 @@ export class LineScene {
   constructor(canvas, { onSensor }) {
     this.canvas = canvas;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    this.output = createSwitch(this.renderer);
+    this.output.mount(document.querySelector('.intro'), () => {}); // The next frame is always on its way.
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.2;
     this.renderer.shadowMap.enabled = true;
@@ -301,7 +304,7 @@ export class LineScene {
 
   render(dt) {
     this.controls.update();
-    this.renderer.render(this.scene, this.camera);
+    this.output.render(this.scene, this.camera);
     // 그래픽 장치가 없는 환경에서도 계산이 밀리지 않도록 화질을 단계적으로 낮춘다.
     this.#slow = dt > 0.05 ? this.#slow + 1 : Math.max(0, this.#slow - 1);
     if (this.#slow > 12 && this.#ratio > 0.5) {
@@ -314,7 +317,7 @@ export class LineScene {
 
   /** 마지막 프레임의 렌더링 상태. */
   info() {
-    const { calls, triangles } = this.renderer.info.render;
+    const { calls, triangles } = this.output.info;
     return { calls, triangles, ratio: this.#ratio, shadow: this.sun.castShadow };
   }
 
